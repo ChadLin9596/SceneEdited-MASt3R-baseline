@@ -1,0 +1,4 @@
+[submodule "src/scene_edited_mast3r/mast3r"]
+	path = src/scene_edited_mast3r/mast3r
+	url = https://github.com/naver/mast3r
+	ignore = dirty
