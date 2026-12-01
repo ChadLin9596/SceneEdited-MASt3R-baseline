@@ -7,6 +7,7 @@ sys.path.append(os.path.join(_dir, "mast3r"))
 import numpy as np
 import shutil
 import tempfile
+import gc
 import torch
 import cv2
 import numpy as np
@@ -26,12 +27,12 @@ from mast3r.model import AsymmetricMASt3R
 from dust3r.image_pairs import make_pairs
 from dust3r.utils.image import load_images
 
-
 torch.backends.cuda.matmul.allow_tf32 = True
 
 _model = None
 
-def _get_model():
+
+def _get_model(device="cuda"):
 
     global _model
 
@@ -40,9 +41,19 @@ def _get_model():
 
     path = os.path.join(_dir, "MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth")
 
-    _model = AsymmetricMASt3R.from_pretrained(path).to("cuda")
+    _model = AsymmetricMASt3R.from_pretrained(path).to(device)
     _model.eval()
     return _model
+
+
+def _clear_model():
+
+    global _model
+    if _model is not None:
+        del _model
+        _model = None
+        gc.collect()
+        torch.cuda.empty_cache()
 
 
 def get_reconstruction_from_image_files(
@@ -60,7 +71,7 @@ def get_reconstruction_from_image_files(
     opt_depth=True,
     shared_intrinsics=False,
     matching_conf_thr=5,
-    cache_dir = None,
+    cache_dir=None,
 ):
 
     output_imgs = load_images(
@@ -83,7 +94,7 @@ def get_reconstruction_from_image_files(
     # model = AsymmetricMASt3R.from_pretrained(WEIGHT_PATH).to(device)
     # model.eval()
 
-    model = _get_model()
+    model = _get_model(device=device)
 
     scene = sparse_global_alignment(
         imgs=files,
